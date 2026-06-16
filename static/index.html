@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Lumi · Elinity Quizzes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js"></script>
+<style>
+  :root{
+    --violet:#7c3aed; --pink:#ec4899; --coral:#fb7185;
+    --ink:#2a2540; --muted:#8b8299;
+    --bot-bg:#ffffff; --bot-br:#efe9f6;
+    --field:#ffffff;
+    --grad:linear-gradient(135deg,#7c3aed 0%,#c026d3 50%,#fb7185 100%);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;}
+  body{
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:#f6f1fb;
+    position:relative; overflow:hidden;
+    display:flex; flex-direction:column; height:100dvh;
+  }
+  /* Aurora background */
+  .aurora{position:fixed;inset:0;z-index:0;overflow:hidden;filter:blur(60px);opacity:.55;}
+  .aurora span{position:absolute;border-radius:50%;}
+  .aurora .a{width:46vw;height:46vw;background:#c4b5fd;top:-12vw;left:-8vw;animation:float1 18s ease-in-out infinite;}
+  .aurora .b{width:42vw;height:42vw;background:#f9a8d4;bottom:-14vw;right:-6vw;animation:float2 22s ease-in-out infinite;}
+  .aurora .c{width:30vw;height:30vw;background:#fed7aa;top:30vh;right:24vw;animation:float1 26s ease-in-out infinite reverse;}
+  @keyframes float1{0%,100%{transform:translate(0,0)}50%{transform:translate(4vw,5vh)}}
+  @keyframes float2{0%,100%{transform:translate(0,0)}50%{transform:translate(-5vw,-4vh)}}
+
+  /* Header */
+  header{
+    position:relative;z-index:3;display:flex;align-items:center;gap:13px;
+    padding:14px 22px;background:rgba(255,255,255,.62);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-bottom:1px solid rgba(124,58,237,.10);
+  }
+  .avatar{
+    width:42px;height:42px;border-radius:50%;background:var(--grad);
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+    box-shadow:0 6px 18px rgba(192,38,211,.32);position:relative;
+  }
+  .avatar svg{width:22px;height:22px;}
+  .avatar .pulse{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;
+    background:#34d399;border:2.5px solid #fff;}
+  header .name{font-family:Fraunces,serif;font-weight:600;font-size:19px;line-height:1.1;}
+  header .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  header .badge{margin-left:auto;font-size:11px;color:var(--violet);font-weight:600;
+    background:rgba(124,58,237,.10);padding:6px 11px;border-radius:999px;}
+
+  /* Chat scroll area */
+  #chat{
+    position:relative;z-index:2;flex:1;overflow-y:auto;scroll-behavior:smooth;
+    padding:26px 16px 8px;
+  }
+  .wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px;}
+
+  .row{display:flex;gap:11px;align-items:flex-end;animation:rise .35s cubic-bezier(.2,.8,.2,1);}
+  .row.user{flex-direction:row-reverse;}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .mini{width:30px;height:30px;border-radius:50%;flex:0 0 auto;background:var(--grad);
+    display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(192,38,211,.25);}
+  .mini svg{width:16px;height:16px;}
+  .row.user .mini{display:none;}
+
+  .bubble{
+    max-width:80%;padding:13px 16px;font-size:15.5px;line-height:1.6;border-radius:20px;
+    box-shadow:0 6px 22px rgba(76,29,149,.07);
+  }
+  .row.bot .bubble{background:var(--bot-bg);border:1px solid var(--bot-br);border-bottom-left-radius:6px;}
+  .row.user .bubble{background:var(--grad);color:#fff;border-bottom-right-radius:6px;
+    box-shadow:0 8px 22px rgba(192,38,211,.30);}
+  .bubble :first-child{margin-top:0;} .bubble :last-child{margin-bottom:0;}
+  .bubble p{margin:0 0 9px;} .bubble ol,.bubble ul{margin:6px 0;padding-left:20px;}
+  .bubble li{margin:4px 0;} .bubble strong{font-weight:600;}
+  .bubble h1,.bubble h2,.bubble h3{font-family:Fraunces,serif;font-weight:600;margin:10px 0 6px;font-size:1.05em;}
+  .bubble code{background:rgba(124,58,237,.08);padding:1px 5px;border-radius:5px;font-size:.92em;}
+
+  /* Typing dots */
+  .typing{display:flex;gap:5px;padding:4px 2px;}
+  .typing i{width:8px;height:8px;border-radius:50%;background:var(--pink);opacity:.5;animation:bounce 1.3s infinite;}
+  .typing i:nth-child(2){animation-delay:.18s;} .typing i:nth-child(3){animation-delay:.36s;}
+  @keyframes bounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
+
+  /* Composer */
+  .composer{position:relative;z-index:3;padding:10px 16px 16px;}
+  .chips{max-width:720px;margin:0 auto 10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+    transition:opacity .3s,transform .3s;}
+  .chip{font-size:13px;font-weight:500;color:var(--violet);background:rgba(255,255,255,.8);
+    border:1px solid rgba(124,58,237,.20);padding:8px 14px;border-radius:999px;cursor:pointer;
+    backdrop-filter:blur(8px);transition:all .18s;}
+  .chip:hover{background:#fff;transform:translateY(-1px);box-shadow:0 6px 16px rgba(124,58,237,.16);}
+  .bar{
+    max-width:720px;margin:0 auto;display:flex;align-items:flex-end;gap:9px;
+    background:rgba(255,255,255,.82);backdrop-filter:blur(18px);
+    border:1px solid rgba(124,58,237,.16);border-radius:24px;padding:7px 7px 7px 18px;
+    box-shadow:0 10px 34px rgba(76,29,149,.10);
+  }
+  textarea{
+    flex:1;border:none;background:transparent;resize:none;outline:none;
+    font-family:inherit;font-size:15.5px;color:var(--ink);line-height:1.5;
+    max-height:140px;padding:8px 0;
+  }
+  textarea::placeholder{color:#b3a9c2;}
+  .send{width:42px;height:42px;border:none;border-radius:50%;background:var(--grad);color:#fff;
+    cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    transition:transform .15s,opacity .2s;box-shadow:0 6px 16px rgba(192,38,211,.34);}
+  .send:hover{transform:scale(1.06);} .send:disabled{opacity:.45;transform:none;cursor:default;}
+  .send svg{width:19px;height:19px;}
+  .foot{max-width:720px;margin:8px auto 0;text-align:center;font-size:11px;color:var(--muted);}
+
+  ::-webkit-scrollbar{width:9px;} ::-webkit-scrollbar-thumb{background:rgba(124,58,237,.18);border-radius:9px;}
+  @media (max-width:560px){.bubble{max-width:86%;font-size:15px;} header .badge{display:none;}}
+</style>
+</head>
+<body>
+  <div class="aurora"><span class="a"></span><span class="b"></span><span class="c"></span></div>
+
+  <header>
+    <div class="avatar">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.65-7 10-7 10Z" fill="#fff"/></svg>
+      <span class="pulse"></span>
+    </div>
+    <div>
+      <div class="name">Lumi</div>
+      <div class="sub">Your Elinity companion · quizzes &amp; self-discovery</div>
+    </div>
+    <div class="badge">● online</div>
+  </header>
+
+  <div id="chat"><div class="wrap" id="wrap"></div></div>
+
+  <div class="composer">
+    <div class="chips" id="chips">
+      <button class="chip" data-msg="I'm in the mood for something fun">😄 Something fun</button>
+      <button class="chip" data-msg="I want something deep and reflective">🌙 Something deep</button>
+      <button class="chip" data-msg="Something about myself">🪞 About me</button>
+      <button class="chip" data-msg="Something about my partner or a friend">💞 About us</button>
+    </div>
+    <div class="bar">
+      <textarea id="input" rows="1" placeholder="Message Lumi…"></textarea>
+      <button class="send" id="send" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 12l16-8-6 8 6 8-16-8Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="foot">Quizzes are for reflection and fun — not assessment or diagnosis.</div>
+  </div>
+
+<script>
+marked.setOptions({ breaks:true });
+const wrap=document.getElementById("wrap");
+const chat=document.getElementById("chat");
+const input=document.getElementById("input");
+const sendBtn=document.getElementById("send");
+const chips=document.getElementById("chips");
+const history=[];
+const BOT_ICON='<svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.65-7 10-7 10Z" fill="#fff"/></svg>';
+
+function scrollDown(){ chat.scrollTop=chat.scrollHeight; }
+
+function addRow(role){
+  const row=document.createElement("div");
+  row.className="row "+(role==="user"?"user":"bot");
+  if(role!=="user"){
+    const mini=document.createElement("div"); mini.className="mini"; mini.innerHTML=BOT_ICON;
+    row.appendChild(mini);
+  }
+  const bubble=document.createElement("div"); bubble.className="bubble";
+  row.appendChild(bubble); wrap.appendChild(row); scrollDown();
+  return bubble;
+}
+
+function render(bubble, text){ bubble.innerHTML=DOMPurify.sanitize(marked.parse(text)); }
+
+async function send(text){
+  if(!text) return;
+  if(chips){ chips.style.opacity=0; chips.style.transform="translateY(6px)"; setTimeout(()=>chips.remove(),300); }
+  const u=addRow("user"); u.textContent=text;
+  history.push({role:"user",content:text});
+  input.value=""; input.style.height="auto"; sendBtn.disabled=true;
+
+  const bubble=addRow("assistant");
+  bubble.innerHTML='<div class="typing"><i></i><i></i><i></i></div>';
+  let acc="", started=false;
+
+  try{
+    const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({messages:history})});
+    const reader=res.body.getReader(); const dec=new TextDecoder(); let buf="";
+    while(true){
+      const {done,value}=await reader.read(); if(done) break;
+      buf+=dec.decode(value,{stream:true});
+      const parts=buf.split("\n\n"); buf=parts.pop();
+      for(const part of parts){
+        const line=part.replace(/^data: /,"").trim(); if(!line) continue;
+        const data=JSON.parse(line);
+        if(data.delta){ acc+=data.delta; started=true; render(bubble,acc); scrollDown(); }
+        if(data.error){ bubble.innerHTML='<span style="color:#b91c1c">⚠️ '+data.error+'</span>'; }
+      }
+    }
+    if(started&&acc) history.push({role:"assistant",content:acc});
+    else if(!started) bubble.textContent="…";
+  }catch(e){ bubble.innerHTML='<span style="color:#b91c1c">⚠️ '+e.message+'</span>'; }
+  finally{ sendBtn.disabled=false; input.focus(); }
+}
+
+input.addEventListener("input",()=>{ input.style.height="auto"; input.style.height=Math.min(input.scrollHeight,140)+"px"; });
+input.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); send(input.value.trim()); }});
+sendBtn.addEventListener("click",()=>send(input.value.trim()));
+chips.addEventListener("click",e=>{ const b=e.target.closest(".chip"); if(b) send(b.dataset.msg); });
+
+window.addEventListener("load",()=>send("Hi"));
+</script>
+</body>
+</html>
