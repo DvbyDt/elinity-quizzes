@@ -202,6 +202,7 @@ async function send(text){
         const line=part.replace(/^data: /,"").trim(); if(!line) continue;
         const data=JSON.parse(line);
         if(data.delta){ acc+=data.delta; started=true; render(bubble,acc); scrollDown(); }
+        if(data.info && !started){ bubble.innerHTML='<span style="color:#8b8299;font-style:italic">'+data.info+'</span>'; scrollDown(); }
         if(data.error){ bubble.innerHTML='<span style="color:#b91c1c">⚠️ '+data.error+'</span>'; }
       }
     }

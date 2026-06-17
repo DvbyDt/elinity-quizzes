@@ -61,9 +61,28 @@ It's provider-agnostic. Set these env vars to point anywhere OpenAI-compatible:
 
 | Var | Default | Notes |
 |-----|---------|-------|
-| `GROQ_API_KEY` | — | Your key (or `LLM_API_KEY`) |
+| `GROQ_API_KEY` | — | Your key (or `LLM_API_KEY`). Groq keys start with `gsk_` |
 | `LLM_BASE_URL` | `https://api.groq.com/openai/v1` | e.g. OpenAI, OpenRouter, NIM |
 | `LLM_MODEL` | `llama-3.3-70b-versatile` | Any chat model the provider supports |
+| `MAX_RETRIES` | `2` | Auto-retries when the provider rate-limits |
+| `MAX_HISTORY_MESSAGES` | `24` | Recent turns resent each request (caps token use) |
+
+## "It stops after a few questions" — rate limits
+
+If Lumi stops partway through a session, it's almost always Groq's **free-tier rate
+limit**, not a bug. The app is stateless, so every turn re-sends the system prompt plus
+the recent conversation; after several quick turns you can cross Groq's tokens-per-minute
+(~12k) or tokens-per-day (~100k) cap, and the provider returns a rate-limit error.
+
+What the app already does about it:
+
+- Auto-retries rate-limited requests (`MAX_RETRIES`) with a short backoff, showing a
+  gentle "Lumi is catching her breath…" note instead of dying.
+- Caps how much history is resent each turn (`MAX_HISTORY_MESSAGES`) to keep token use bounded.
+
+If you still hit it, either wait ~30s (the per-minute window resets) or upgrade to a paid
+Groq plan — the dev tier has far higher limits. You can also set `LLM_MODEL` to a
+higher-throughput model like `llama-3.1-8b-instant` for lighter load.
 
 ## Wiring into the real Elinity backend
 
